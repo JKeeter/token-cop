@@ -55,7 +55,7 @@ python -m scripts.setup_harness --dry-run --enable   # preview
 python -m scripts.setup_harness --enable             # provision (idempotent)
 python -m scripts.setup_harness --status             # inspect
 python -m scripts.setup_harness --emit-tool-schema   # review generated Gateway tool schema
-python -m scripts.setup_harness --update-prompt      # re-render prompt → new immutable harness version
+python -m scripts.setup_harness --update-prompt      # re-render prompt + apply current MODEL_ID → new immutable harness version
 python -m scripts.setup_harness --endpoint PROD --version 1   # pin a named endpoint
 python -m scripts.setup_harness --teardown           # remove everything the script created
 ```

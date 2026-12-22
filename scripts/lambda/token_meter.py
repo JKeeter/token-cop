@@ -40,17 +40,21 @@ iam = boto3.client("iam")
 # Lambda has no Token Cop package dependency. Update both when prices change.
 # (input, output, cache_read, cache_write)
 PRICING = {
+    "claude-fable-5.2": (8.00, 40.00, 0.20, 10.00),
     "claude-fable-5.1": (10.00, 50.00, 0.25, 12.50),
     "claude-fable-5": (10.00, 50.00, 1.00, 12.50),
+    "claude-opus-5.6": (4.00, 20.00, 0.20, 5.00),
     "claude-opus-5.5": (4.00, 20.00, 0.20, 5.00),
     "claude-opus-5": (5.00, 25.00, 0.50, 6.25),
     "claude-opus-4.8": (5.00, 25.00, 0.50, 6.25),
-    "claude-sonnet-5.5": (2.00, 10.00, 0.20, 2.50),
+    "claude-sonnet-5.6": (2.00, 10.00, 0.10, 2.50),
+    "claude-sonnet-5.5": (2.00, 10.00, 0.10, 2.50),
     "claude-sonnet-5": (2.00, 10.00, 0.20, 2.50),
     "claude-opus-4.7": (5.00, 25.00, 0.50, 6.25),
     "claude-opus-4.6": (5.00, 25.00, 0.50, 6.25),
     "claude-sonnet-4.6": (3.00, 15.00, 0.30, 3.75),
     "claude-sonnet-4.5": (3.00, 15.00, 0.30, 3.75),
+    "claude-haiku-5.5": (0.10, 0.50, 0.01, 0.125),  # prompts <=100K tokens; 5x above
     "claude-haiku-4.5": (1.00, 5.00, 0.10, 1.25),
     "claude-opus-4": (15.00, 75.00, 1.50, 18.75),
     "claude-sonnet-4": (3.00, 15.00, 0.30, 3.75),

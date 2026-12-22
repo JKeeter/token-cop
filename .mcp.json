@@ -6,7 +6,9 @@
       "args": [
         "/Users/jkeeter/projects/token-cop/mcp_server.py"
       ],
-      "env": {}
+      "env": {
+        "AWS_PROFILE": "default"
+      }
     }
   }
 }

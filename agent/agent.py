@@ -109,7 +109,7 @@ TOKEN_COP_TOOLS = [
     enforcement_status, set_principal_budget, list_denied_principals,
 ]
 
-MODEL_ID = "us.anthropic.claude-sonnet-4-20250514-v1:0"
+MODEL_ID = "us.anthropic.claude-sonnet-5-6"
 
 
 def build_system_prompt(today: date | None = None) -> str:

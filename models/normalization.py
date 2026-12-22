@@ -64,13 +64,17 @@ MODEL_ALIASES = {
 # cross-Region prefix plus the bare first-party ID. Longer IDs are listed
 # first so the substring fallback never maps claude-fable-5-1 to claude-fable-5.
 for _model_id, _normalized in (
+    ("claude-fable-5-2", "claude-fable-5.2"),
     ("claude-fable-5-1", "claude-fable-5.1"),
     ("claude-fable-5", "claude-fable-5"),
+    ("claude-opus-5-6", "claude-opus-5.6"),
     ("claude-opus-5-5", "claude-opus-5.5"),
     ("claude-opus-5", "claude-opus-5"),
     ("claude-opus-4-8", "claude-opus-4.8"),
+    ("claude-sonnet-5-6", "claude-sonnet-5.6"),
     ("claude-sonnet-5-5", "claude-sonnet-5.5"),
     ("claude-sonnet-5", "claude-sonnet-5"),
+    ("claude-haiku-5-5", "claude-haiku-5.5"),
 ):
     MODEL_ALIASES[_model_id] = _normalized
     for _prefix in ("", "us.", "eu.", "jp.", "au.", "apac.", "global."):

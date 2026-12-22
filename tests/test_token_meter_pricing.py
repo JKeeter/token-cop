@@ -47,6 +47,10 @@ class TokenMeterPricingTests(unittest.TestCase):
             ("global.anthropic.claude-opus-5", 30.00),
             ("us.anthropic.claude-opus-5-5", 24.00),
             ("us.anthropic.claude-sonnet-5-5", 12.00),
+            ("us.anthropic.claude-sonnet-5-6", 12.00),
+            ("us.anthropic.claude-opus-5-6", 24.00),
+            ("us.anthropic.claude-fable-5-2", 48.00),
+            ("us.anthropic.claude-haiku-5-5", 0.60),
         )
         for model_id, expected in cases:
             with self.subTest(model_id=model_id):
@@ -54,6 +58,14 @@ class TokenMeterPricingTests(unittest.TestCase):
                     token_meter._cost(model_id, 1_000_000, 1_000_000), expected
                 )
 
+
+    def test_inline_pricing_matches_shared_table(self):
+        from models.pricing import PRICING_PER_MILLION
+        for model, rates in token_meter.PRICING.items():
+            with self.subTest(model=model):
+                shared = PRICING_PER_MILLION[model]
+                self.assertEqual(rates, (shared["input"], shared["output"],
+                                         shared["cache_read"], shared["cache_write"]))
 
     def test_cache_tokens_are_priced(self):
         # Fable 5.1: cache read $0.25/M, cache write $12.50/M

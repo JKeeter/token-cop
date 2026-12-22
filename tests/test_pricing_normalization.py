@@ -54,7 +54,11 @@ class PricingNormalizationTests(unittest.TestCase):
             ("us.anthropic.claude-opus-4-8", "claude-opus-4.8", 36.75),
             ("global.anthropic.claude-opus-5", "claude-opus-5", 36.75),
             ("us.anthropic.claude-opus-5-5", "claude-opus-5.5", 29.20),
-            ("us.anthropic.claude-sonnet-5-5", "claude-sonnet-5.5", 14.70),
+            ("us.anthropic.claude-sonnet-5-5", "claude-sonnet-5.5", 14.60),
+            ("us.anthropic.claude-sonnet-5-6", "claude-sonnet-5.6", 14.60),
+            ("us.anthropic.claude-opus-5-6", "claude-opus-5.6", 29.20),
+            ("us.anthropic.claude-fable-5-2", "claude-fable-5.2", 58.20),
+            ("us.anthropic.claude-haiku-5-5", "claude-haiku-5.5", 0.735),
             ("global.anthropic.claude-sonnet-5", "claude-sonnet-5", 14.70),
         )
         for model_id, expected_model, expected_cost in cases:

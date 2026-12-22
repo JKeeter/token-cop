@@ -25,7 +25,7 @@ Usage:
     python -m scripts.setup_harness --enable
     python -m scripts.setup_harness --enable --skip-lambda        # don't rebuild the zip
     python -m scripts.setup_harness --emit-tool-schema             # print generated gateway schema
-    python -m scripts.setup_harness --update-prompt                # re-render prompt -> new version
+    python -m scripts.setup_harness --update-prompt                # re-render prompt + apply MODEL_ID -> new version
     python -m scripts.setup_harness --endpoint PROD --version 1    # pin a named endpoint
     python -m scripts.setup_harness --teardown
 
@@ -886,13 +886,16 @@ _HARNESS_RW_FIELDS = (
 
 
 def update_prompt(ctl, ssm, dry_run: bool) -> str:
-    """Re-render the system prompt for today and publish a new harness version."""
+    """Publish a new harness version with today's system prompt and the current MODEL_ID."""
     existing = find_harness(ctl)
     if not existing:
         raise SystemExit(f"Harness {HARNESS_NAME} not found — run --enable first.")
     current = ctl.get_harness(harnessId=existing["harnessId"])["harness"]
     kwargs = {k: current[k] for k in _HARNESS_RW_FIELDS if k in current}
     kwargs["systemPrompt"] = [{"text": build_system_prompt()}]
+    # MODEL_ID is the source of truth; round-tripping the deployed model would pin a retired one.
+    bedrock_cfg = current.get("model", {}).get("bedrockModelConfig", {})
+    kwargs["model"] = {"bedrockModelConfig": {**bedrock_cfg, "modelId": MODEL_ID}}
     # update_harness wraps nullable structures: memory must be {"optionalValue": {...}}.
     if "memory" in kwargs:
         kwargs["memory"] = {"optionalValue": kwargs["memory"]}

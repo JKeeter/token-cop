@@ -239,5 +239,26 @@ class LambdaPackageTests(unittest.TestCase):
         self.assertEqual(len(base64.b64decode(digest)), 32)
 
 
+class UpdatePromptTests(unittest.TestCase):
+    def test_publishes_current_model_id_not_the_deployed_one(self):
+        from unittest import mock
+        import scripts.setup_harness as sh
+
+        ctl = mock.Mock()
+        ctl.get_harness.return_value = {"harness": {
+            "harnessVersion": "3",
+            "model": {"bedrockModelConfig": {"modelId": "retired-model", "apiFormat": "converse_stream"}},
+        }}
+        ctl.update_harness.return_value = {"harness": {}}
+        with mock.patch.object(sh, "find_harness", return_value={"harnessId": "h"}), \
+                mock.patch.object(sh, "wait_harness_ready", return_value={"arn": "a", "harnessVersion": "4"}), \
+                mock.patch.object(sh, "write_ssm"):
+            sh.update_prompt(ctl, mock.Mock(), dry_run=False)
+
+        self.assertEqual(ctl.update_harness.call_args.kwargs["model"], {
+            "bedrockModelConfig": {"modelId": MODEL_ID, "apiFormat": "converse_stream"},
+        })
+
+
 if __name__ == "__main__":
     unittest.main()

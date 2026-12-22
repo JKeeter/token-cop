@@ -51,9 +51,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 REGION = os.environ.get("AWS_REGION", "us-east-1")
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-# Sonnet 4 on Bedrock -- the same id as agent.agent.MODEL_ID. Duplicated so this
+# Sonnet 5.6 on Bedrock -- the same id as agent.agent.MODEL_ID. Duplicated so this
 # module imports without Strands; ``resolve_model_id`` prefers the live value.
-SONNET_MODEL_ID = "us.anthropic.claude-sonnet-4-20250514-v1:0"
+SONNET_MODEL_ID = "us.anthropic.claude-sonnet-5-6"
 POLISH_MODEL_ID = "us.anthropic.claude-haiku-4-5-20251001-v1:0"
 POLISH_MODEL_CHOICES = [POLISH_MODEL_ID, "us.amazon.nova-lite-v1:0"]
 

@@ -4,7 +4,7 @@ Cross-platform LLM token usage tracker deployed on AWS Bedrock AgentCore.
 
 ## Project
 - Framework: Strands Agents with BedrockAgentCoreApp
-- Model: Claude Sonnet 4 on Bedrock
+- Model: Claude Sonnet 5.6 on Bedrock (`MODEL_ID` in `agent/agent.py`; also pinned in `evaluators/token_cop_evaluators.json` and `scripts/harness_demo.py`). A retired model makes every query return a runtime 500, so before end of life update all three, then run `agentcore deploy` and `python -m scripts.setup_harness --update-prompt` (`--enable` does not change an existing harness)
 - Virtual env: `.venv/` (Python 3.13)
 - Memory: AgentCore Memory `TokenCopMemory-oGHHvc2vSN` (USER_PREFERENCE + SEMANTIC strategies, 365-day events). `memory/store.py` resolves it from `AGENTCORE_MEMORY_ID`, defaulting to that ID
 - `.bedrock_agentcore.yaml` memory mode is `NO_MEMORY` on purpose: the toolkit's STM-only `token_cop_mem-hpzWit5smt` (no strategies) was never used by the code; `store.py` logs a warning if the toolkit's `BEDROCK_AGENTCORE_MEMORY_ID` points elsewhere. The orphan can be deleted manually once a deploy confirms it is no longer injected
@@ -102,6 +102,7 @@ Cross-platform LLM token usage tracker deployed on AWS Bedrock AgentCore.
 - `mcp_server.py` - Stdio MCP server for Claude Code, default backend=gateway (JWT/HTTPS)
 - Gateway and direct backends both run the answer through `_decode_agent_payload`, which peels every JSON layer (runtime JSON-encodes the entrypoint string; the gateway handler Lambda wraps that in `{"result": ...}`) so Claude Code sees markdown, not JSON-in-JSON
 - Set `TOKEN_COP_BACKEND=direct` to bypass gateway and call runtime via boto3/IAM; `TOKEN_COP_BACKEND=harness` to call the managed harness twin
+- The MCP server config sets `AWS_PROFILE=default` so it always uses the account that owns `/token-cop/*`; without it the server inherits the session's profile and fails with `ParameterNotFound`
 - `/tokcop <question>` - Claude Code skill to query token usage
 
 ## Harness Twin (managed AgentCore harness, opt-in)

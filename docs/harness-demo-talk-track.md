@@ -108,7 +108,7 @@ our hand-rolled tracing code on this path."
 
 **Step B appears (the two runs):**
 
-> "Now we act on it. Same polish task, same session shape, two invocations. First on Sonnet 4,
+> "Now we act on it. Same polish task, same session shape, two invocations. First on Sonnet 5.6,
 > our default. Then on Haiku 4.5, passed as a *per-call parameter*. No redeploy, no new version,
 > nothing changed on the harness resource."
 
