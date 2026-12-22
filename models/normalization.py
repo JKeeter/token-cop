@@ -80,6 +80,11 @@ for _model_id, _normalized in (
     for _prefix in ("", "us.", "eu.", "jp.", "au.", "apac.", "global."):
         MODEL_ALIASES[f"{_prefix}anthropic.{_model_id}"] = _normalized
 
+# OpenAI models on Bedrock already use their canonical name after the provider segment.
+for _model_id in ("gpt-6.2-sol", "gpt-6.2-astra"):
+    for _prefix in ("", "us.", "eu.", "jp.", "au.", "apac.", "global."):
+        MODEL_ALIASES[f"{_prefix}openai.{_model_id}"] = _model_id
+
 
 def normalize_model_name(raw_model_id: str) -> str:
     """Normalize a provider-specific model ID to a canonical name."""

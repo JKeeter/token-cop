@@ -20,8 +20,6 @@ PRICING_PER_MILLION = {
     "claude-opus-4.6": {"input": 5.00, "output": 25.00, "cache_read": 0.50, "cache_write": 6.25},
     "claude-sonnet-4.6": {"input": 3.00, "output": 15.00, "cache_read": 0.30, "cache_write": 3.75},
     "claude-sonnet-4.5": {"input": 3.00, "output": 15.00, "cache_read": 0.30, "cache_write": 3.75},
-    # Haiku 5.5 rates are for prompts up to 100K tokens; longer prompts bill 5x.
-    # Aggregated metrics carry no per-request size, so this is a lower bound.
     "claude-haiku-5.5": {"input": 0.10, "output": 0.50, "cache_read": 0.01, "cache_write": 0.125},
     "claude-haiku-4.5": {"input": 1.00, "output": 5.00, "cache_read": 0.10, "cache_write": 1.25},
     "claude-opus-4": {"input": 15.00, "output": 75.00, "cache_read": 1.50, "cache_write": 18.75},
@@ -30,6 +28,8 @@ PRICING_PER_MILLION = {
     "claude-3.5-haiku": {"input": 0.80, "output": 4.00, "cache_read": 0.08, "cache_write": 1.00},
     "claude-3-opus": {"input": 15.00, "output": 75.00, "cache_read": 1.50, "cache_write": 18.75},
     # OpenAI models
+    "gpt-6.2-astra": {"input": 8.00, "output": 40.00, "cache_read": 0.40, "cache_write": 10.00},
+    "gpt-6.2-sol": {"input": 2.00, "output": 10.00, "cache_read": 0.10, "cache_write": 2.50},
     "gpt-4o": {"input": 2.50, "output": 10.00, "cache_read": 1.25, "cache_write": 2.50},
     "gpt-4o-mini": {"input": 0.15, "output": 0.60, "cache_read": 0.075, "cache_write": 0.15},
     "gpt-4-turbo": {"input": 10.00, "output": 30.00, "cache_read": 5.00, "cache_write": 10.00},
@@ -46,14 +46,30 @@ PRICING_PER_MILLION = {
     "llama-3.1-8b": {"input": 0.22, "output": 0.22, "cache_read": 0.22, "cache_write": 0.22},
 }
 
+# Second rate card for models that bill the WHOLE request at higher rates once its
+# prompt (uncached + cache read + cache write tokens) exceeds ``threshold``.
+# Source: Bedrock model cards and AWS Price List, Dec 2026.
+LONG_CONTEXT_PRICING = {
+    "claude-haiku-5.5": {"threshold": 100_000, "input": 0.50, "output": 2.50, "cache_read": 0.05, "cache_write": 0.625},
+    "gpt-6.2-astra": {"threshold": 272_000, "input": 16.00, "output": 60.00, "cache_read": 0.80, "cache_write": 20.00},
+    "gpt-6.2-sol": {"threshold": 272_000, "input": 4.00, "output": 15.00, "cache_read": 0.20, "cache_write": 5.00},
+}
+
 # Default fallback for unknown models
 DEFAULT_PRICING = {"input": 1.00, "output": 3.00, "cache_read": 1.00, "cache_write": 1.00}
 
 
 def estimate_cost(model: str, input_tokens: int, output_tokens: int,
-                  cache_read_tokens: int = 0, cache_write_tokens: int = 0) -> float:
-    """Estimate cost in USD for given token counts."""
+                  cache_read_tokens: int = 0, cache_write_tokens: int = 0,
+                  long_context: bool = False) -> float:
+    """Estimate cost in USD for given token counts.
+
+    Set ``long_context`` when the tokens come from requests over the model's
+    LONG_CONTEXT_PRICING threshold; models without that rate card ignore it.
+    """
     pricing = PRICING_PER_MILLION.get(model, DEFAULT_PRICING)
+    if long_context:
+        pricing = LONG_CONTEXT_PRICING.get(model, pricing)
     input_cost = (input_tokens / 1_000_000) * pricing["input"]
     output_cost = (output_tokens / 1_000_000) * pricing["output"]
     cache_read_cost = (cache_read_tokens / 1_000_000) * pricing["cache_read"]

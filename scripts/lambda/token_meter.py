@@ -54,13 +54,15 @@ PRICING = {
     "claude-opus-4.6": (5.00, 25.00, 0.50, 6.25),
     "claude-sonnet-4.6": (3.00, 15.00, 0.30, 3.75),
     "claude-sonnet-4.5": (3.00, 15.00, 0.30, 3.75),
-    "claude-haiku-5.5": (0.10, 0.50, 0.01, 0.125),  # prompts <=100K tokens; 5x above
+    "claude-haiku-5.5": (0.10, 0.50, 0.01, 0.125),
     "claude-haiku-4.5": (1.00, 5.00, 0.10, 1.25),
     "claude-opus-4": (15.00, 75.00, 1.50, 18.75),
     "claude-sonnet-4": (3.00, 15.00, 0.30, 3.75),
     "claude-3.5-sonnet": (3.00, 15.00, 0.30, 3.75),
     "claude-3.5-haiku": (0.80, 4.00, 0.08, 1.00),
     "claude-3-opus": (15.00, 75.00, 1.50, 18.75),
+    "gpt-6.2-astra": (8.00, 40.00, 0.40, 10.00),
+    "gpt-6.2-sol": (2.00, 10.00, 0.10, 2.50),
     "amazon-nova-pro": (0.80, 3.20, 0.80, 0.80),
     "amazon-nova-lite": (0.06, 0.24, 0.06, 0.06),
     "amazon-nova-micro": (0.035, 0.14, 0.035, 0.035),
@@ -69,6 +71,15 @@ PRICING = {
     "llama-3.1-8b": (0.22, 0.22, 0.22, 0.22),
 }
 DEFAULT_PRICING = (1.00, 3.00, 1.00, 1.00)
+
+# Whole-request rates once the prompt exceeds the threshold, mirroring
+# models/pricing.LONG_CONTEXT_PRICING.
+# (threshold, input, output, cache_read, cache_write)
+LONG_CONTEXT_PRICING = {
+    "claude-haiku-5.5": (100_000, 0.50, 2.50, 0.05, 0.625),
+    "gpt-6.2-astra": (272_000, 16.00, 60.00, 0.80, 20.00),
+    "gpt-6.2-sol": (272_000, 4.00, 15.00, 0.20, 5.00),
+}
 
 
 def _normalize_model(model_id: str) -> str:
@@ -95,7 +106,11 @@ def _normalize_model(model_id: str) -> str:
 
 def _cost(model_id: str, in_tok: int, out_tok: int,
           cache_read: int = 0, cache_write: int = 0) -> float:
-    p = PRICING.get(_normalize_model(model_id), DEFAULT_PRICING)
+    model = _normalize_model(model_id)
+    p = PRICING.get(model, DEFAULT_PRICING)
+    long_ctx = LONG_CONTEXT_PRICING.get(model)
+    if long_ctx and in_tok + cache_read + cache_write > long_ctx[0]:
+        p = long_ctx[1:]
     return (in_tok * p[0] + out_tok * p[1]
             + cache_read * p[2] + cache_write * p[3]) / 1_000_000
 

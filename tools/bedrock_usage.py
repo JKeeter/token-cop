@@ -6,7 +6,7 @@ from strands import tool
 
 from agent.tracing import get_tracer
 from models.normalization import normalize_model_name
-from models.pricing import estimate_cost
+from models.pricing import LONG_CONTEXT_PRICING, estimate_cost
 from models.schemas import TokenUsageRecord
 
 
@@ -100,12 +100,19 @@ def _bedrock_usage_impl(start_date: str, end_date: str, model_filter: str) -> st
             aggregated[normalized] = {
                 "input_tokens": 0, "output_tokens": 0, "invocations": 0,
                 "cache_read_tokens": 0, "cache_write_tokens": 0,
+                "cost": 0.0, "long_requests": 0,
             }
         aggregated[normalized]["input_tokens"] += input_tokens
         aggregated[normalized]["output_tokens"] += output_tokens
         aggregated[normalized]["invocations"] += invocations
         aggregated[normalized]["cache_read_tokens"] += cache_read
         aggregated[normalized]["cache_write_tokens"] += cache_write
+        cost, long_requests = _estimate_model_cost(
+            normalized, input_tokens, output_tokens, invocations, cache_read, cache_write,
+            _get_long_context_usage(cw, model_id, start, end),
+        )
+        aggregated[normalized]["cost"] += cost
+        aggregated[normalized]["long_requests"] += long_requests
 
     date_range = f"{start.strftime('%Y-%m-%d')} to {end.strftime('%Y-%m-%d')}"
     records = []
@@ -114,7 +121,6 @@ def _bedrock_usage_impl(start_date: str, end_date: str, model_filter: str) -> st
         cache_read, cache_write = usage["cache_read_tokens"], usage["cache_write_tokens"]
         if inp == 0 and out == 0:
             continue  # Skip models with no usage in the period
-        cost = estimate_cost(model, inp, out, cache_read_tokens=cache_read, cache_write_tokens=cache_write)
         records.append(TokenUsageRecord(
             provider="bedrock",
             model=model,
@@ -124,7 +130,7 @@ def _bedrock_usage_impl(start_date: str, end_date: str, model_filter: str) -> st
             cache_read_tokens=cache_read,
             cache_write_tokens=cache_write,
             request_count=usage["invocations"],
-            estimated_cost_usd=cost,
+            estimated_cost_usd=round(usage["cost"], 4),
         ))
 
     total_input = sum(r.input_tokens for r in records)
@@ -155,11 +161,84 @@ def _bedrock_usage_impl(start_date: str, end_date: str, model_filter: str) -> st
                 "cache_write_tokens": r.cache_write_tokens,
                 "requests": r.request_count,
                 "estimated_cost_usd": r.estimated_cost_usd,
+                **({"long_context_requests": aggregated[r.model]["long_requests"]}
+                   if aggregated[r.model]["long_requests"] else {}),
             }
             for r in sorted(records, key=lambda r: r.total_tokens, reverse=True)
         ],
     }
     return json.dumps(result, indent=2)
+
+
+_PROMPT_METRICS = {
+    "input": "InputTokenCount",
+    "cache_read": "CacheReadInputTokenCount",
+    "cache_write": "CacheWriteInputTokenCount",
+}
+
+
+def _get_long_context_usage(cw, model_id: str, start: datetime, end: datetime) -> dict | None:
+    """Count requests over the model's long-context threshold, with their prompt tokens.
+
+    Uses CloudWatch trimmed statistics (``TC``/``TS`` = count/sum of samples above
+    a value). Input and cache tokens are separate metrics that cannot be joined
+    per request, so a prompt that only crosses the threshold when they are added
+    together is missed: the result is a lower bound. Returns None for models with
+    a single rate card.
+    """
+    rates = LONG_CONTEXT_PRICING.get(normalize_model_name(model_id))
+    if not rates:
+        return None
+    queries = [
+        {
+            "Id": f"{key}_{stat.lower()}",
+            "MetricStat": {
+                "Metric": {
+                    "Namespace": "AWS/Bedrock",
+                    "MetricName": metric,
+                    "Dimensions": [{"Name": "ModelId", "Value": model_id}],
+                },
+                "Period": 86400,
+                "Stat": f"{stat}({rates['threshold']}:)",
+            },
+        }
+        for key, metric in _PROMPT_METRICS.items() for stat in ("TC", "TS")
+    ]
+    totals = {q["Id"]: 0.0 for q in queries}
+    kwargs = {"MetricDataQueries": queries, "StartTime": start, "EndTime": end}
+    while True:
+        response = cw.get_metric_data(**kwargs)
+        for result in response["MetricDataResults"]:
+            totals[result["Id"]] += sum(result["Values"])
+        if not response.get("NextToken"):
+            break
+        kwargs["NextToken"] = response["NextToken"]
+    return {
+        "requests": round(max(totals[f"{k}_tc"] for k in _PROMPT_METRICS)),
+        **{k: int(totals[f"{k}_ts"]) for k in _PROMPT_METRICS},
+    }
+
+
+def _estimate_model_cost(model: str, inp: int, out: int, invocations: int,
+                         cache_read: int, cache_write: int,
+                         long_usage: dict | None) -> tuple[float, int]:
+    """Return (cost, long-context request count), splitting tokens across rate cards.
+
+    Output tokens are split by share of requests because CloudWatch does not tie
+    them to prompt size. Trimmed sums are approximate, so they are capped at totals.
+    """
+    if not long_usage or not long_usage["requests"] or not invocations:
+        return estimate_cost(model, inp, out, cache_read, cache_write), 0
+    long_requests = min(long_usage["requests"], invocations)
+    long_in = min(long_usage["input"], inp)
+    long_read = min(long_usage["cache_read"], cache_read)
+    long_write = min(long_usage["cache_write"], cache_write)
+    long_out = round(out * long_requests / invocations)
+    cost = (
+        estimate_cost(model, long_in, long_out, long_read, long_write, long_context=True)
+        + estimate_cost(model, inp - long_in, out - long_out, cache_read - long_read, cache_write - long_write)
+    )
+    return cost, long_requests
 
 
 def _parse_date(date_str: str, end_of_day: bool = False) -> datetime:

@@ -50,7 +50,7 @@ class TokenMeterPricingTests(unittest.TestCase):
             ("us.anthropic.claude-sonnet-5-6", 12.00),
             ("us.anthropic.claude-opus-5-6", 24.00),
             ("us.anthropic.claude-fable-5-2", 48.00),
-            ("us.anthropic.claude-haiku-5-5", 0.60),
+            ("us.anthropic.claude-haiku-5-5", 3.00),  # 1M-token prompt: long-context rates
         )
         for model_id, expected in cases:
             with self.subTest(model_id=model_id):

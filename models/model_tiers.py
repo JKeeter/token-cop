@@ -12,31 +12,46 @@ class TierResult:
     confidence: float
     signals: dict = field(default_factory=dict)
 
-# Tier metadata (models + cost ranges) used by recommend_model and cost
+# Tier metadata (currently recommended models + cost ranges) used by recommend_model and cost
 # comparison. Task keywords live in _WEIGHTED_SIGNALS below — the single source
 # of truth for classification — not here.
 TIERS = {
     "reasoning": {
         "description": "Complex analysis, architecture, multi-step planning, subtle debugging",
-        "models": ["claude-opus-4.6", "claude-opus-4", "o1"],
-        "cost_range": "$15-75/M tokens",
+        "models": ["claude-opus-5.6", "claude-fable-5.2"],
+        "cost_range": "$4-40/M tokens",
     },
     "execution": {
         "description": "Code generation, data processing, standard implementation tasks",
-        "models": ["claude-sonnet-4.6", "claude-sonnet-4", "gpt-4o"],
-        "cost_range": "$2.50-15/M tokens",
+        "models": ["claude-sonnet-5.6", "gpt-6.2-sol"],
+        "cost_range": "$2-10/M tokens",
     },
     "polish": {
         "description": "Formatting, summarizing, simple Q&A, proofreading",
-        "models": ["claude-haiku-4.5", "gpt-4o-mini", "amazon-nova-lite"],
-        "cost_range": "$0.06-4/M tokens",
+        "models": ["claude-haiku-5.5", "amazon-nova-lite"],
+        "cost_range": "$0.06-0.50/M tokens",
     },
+}
+
+# Older or not-recommended models that still appear in usage history. They keep a
+# tier so audits and the dashboard can classify them; they are never recommended.
+_OTHER_MODEL_TIERS = {
+    "reasoning": [
+        "claude-fable-5.1", "claude-fable-5", "claude-opus-5.5", "claude-opus-5",
+        "claude-opus-4.8", "claude-opus-4.7", "claude-opus-4.6", "claude-opus-4",
+        "claude-3-opus", "gpt-6.2-astra", "o1",
+    ],
+    "execution": [
+        "claude-sonnet-5.5", "claude-sonnet-5", "claude-sonnet-4.6", "claude-sonnet-4.5",
+        "claude-sonnet-4", "claude-3.5-sonnet", "gpt-4o",
+    ],
+    "polish": ["claude-haiku-4.5", "claude-3.5-haiku", "gpt-4o-mini", "amazon-nova-micro"],
 }
 
 # Map model names to their tier
 _MODEL_TO_TIER = {}
 for _tier, _info in TIERS.items():
-    for _model in _info["models"]:
+    for _model in _info["models"] + _OTHER_MODEL_TIERS[_tier]:
         _MODEL_TO_TIER[_model] = _tier
 
 

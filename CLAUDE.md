@@ -82,7 +82,8 @@ Cross-platform LLM token usage tracker deployed on AWS Bedrock AgentCore.
 - Tools return JSON strings (Strands convention)
 - All providers normalize to `TokenUsageRecord` dataclass
 - Model names normalized via `models/normalization.py` aliases
-- Costs estimated via `models/pricing.py` lookup table
+- Costs estimated via `models/pricing.py` lookup table. Models that bill long prompts at a second rate (Haiku 5.5 >100K, GPT-6.2 >272K) are in `LONG_CONTEXT_PRICING`: the token meter applies it exactly per request; `bedrock_usage` uses CloudWatch trimmed stats (`TC`/`TS`), a lower bound because input and cache tokens are separate metrics
+- `TIERS[...]["models"]` (`models/model_tiers.py`) holds only models worth recommending today; older ones go in `_OTHER_MODEL_TIERS` so usage analysis still classifies them
 - Cache hit ratio is ALWAYS `cache_read / (input + cache_read + cache_write)` via `models/efficiency.cache_hit_ratio` — provider `input_tokens` is only the uncached delta, so dividing by it alone produced a "7942% cache hit rate" in the audit. Used by `tools/audit.py`, `dashboard/data.py`, and both dashboard views
 - `classify_task` (`models/model_tiers.py`) returns a `TierResult` (tier/confidence/signals); tier may be `"unknown"`. Structural signals (input size, code, message count) are optional kwargs — supplied by the invocation-log path, omitted by `recommend_model`
 - Today's date injected into system prompt (LLM doesn't know current date)
